@@ -1,6 +1,6 @@
 # URX Signal Path Visualizer
 
-**v0.2.1 (beta)**
+**v0.3.0 (beta)**
 
 [English](#english) | [日本語](#日本語)
 

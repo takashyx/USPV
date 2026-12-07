@@ -13,6 +13,10 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      # One OS at a time: both jobs upload to the same draft release, and
+      # when they start together each finds no draft yet and creates its
+      # own, splitting the artifacts across two drafts (happened on v0.3.0).
+      max-parallel: 1
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}

@@ -3438,7 +3438,8 @@
     { key: "post", label: "POST", l: [postInsfx, x], r: [postInsfx, x + 1] }
   ];
   var fxTaps = (i) => [
-    { key: "prefader", label: "PRE FADER", l: [131, i] },
+    { key: "input", label: "INPUT", l: [131, i] },
+    { key: "prefader", label: "PRE FADER", l: [103, 2 * i], r: [103, 2 * i + 1] },
     { key: "post", label: "POST", l: [118, 2 * i], r: [118, 2 * i + 1] }
   ];
   var NODE_METER_TAPS = {

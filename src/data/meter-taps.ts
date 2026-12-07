@@ -46,9 +46,11 @@ const busTaps = (sum: number, postEq: number, postFader: number, postInsfx: numb
     { key: 'preinsfx', label: 'PRE INS FX', l: [postFader, x], r: [postFader, x + 1] },
     { key: 'post', label: 'POST', l: [postInsfx, x], r: [postInsfx, x + 1] },
 ];
-// FX channel: PRE FADER (mono effect out) and POST (stereo post-fader).
+// FX channel (pair i: L = 2i / R = 2i+1): INPUT (mono FX bus sum, before
+// the effect), PRE FADER (stereo effect out) and POST (stereo post-fader).
 const fxTaps = (i: number): MeterTapDef[] => [
-    { key: 'prefader', label: 'PRE FADER', l: [131, i] },
+    { key: 'input', label: 'INPUT', l: [131, i] },
+    { key: 'prefader', label: 'PRE FADER', l: [103, 2 * i], r: [103, 2 * i + 1] },
     { key: 'post', label: 'POST', l: [118, 2 * i], r: [118, 2 * i + 1] },
 ];
 

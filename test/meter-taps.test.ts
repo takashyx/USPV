@@ -26,12 +26,17 @@ describe('meter tap table', () => {
         }
     });
 
-    it('mono channel chains run INPUT..POST; FX PRE FADER is a mono tap', () => {
+    it('mono channel chains run INPUT..POST; FX INPUT is a mono tap, FX PRE FADER a stereo one', () => {
         expect(NODE_METER_TAPS['in-ch1']!.map(t => t.key)).toEqual(
             ['input', 'pregate', 'precomp', 'preeq', 'preinsfx', 'prefader', 'post']);
-        const fxPre = NODE_METER_TAPS['bus-fx2']!.find(t => t.key === 'prefader')!;
-        expect(fxPre.l).toEqual([131, 1]);
-        expect(fxPre.r).toBeUndefined();
+        const fx = NODE_METER_TAPS['bus-fx2']!;
+        expect(fx.map(t => t.key)).toEqual(['input', 'prefader', 'post']);
+        const fxIn = fx.find(t => t.key === 'input')!;
+        expect(fxIn.l).toEqual([131, 1]);
+        expect(fxIn.r).toBeUndefined();
+        const fxPre = fx.find(t => t.key === 'prefader')!;
+        expect(fxPre.l).toEqual([103, 2]);
+        expect(fxPre.r).toEqual([103, 3]);
     });
 
     it('single-tap nodes (STREAMING / MONITOR) cannot cycle', () => {

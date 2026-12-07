@@ -73,13 +73,13 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.6.0"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^37.0.0",
-    "electron-builder": "^26.0.0",
-    "esbuild": "^0.25.0",
-    "typescript": "^5.8.0",
-    "vitest": "^3.0.0"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

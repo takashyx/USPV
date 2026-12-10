@@ -9,19 +9,19 @@ on:
     tags:
       - "v*"
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     strategy:
       fail-fast: false
-      # One OS at a time: both jobs upload to the same draft release, and
-      # when they start together each finds no draft yet and creates its
-      # own, splitting the artifacts across two drafts (happened on v0.3.0).
-      max-parallel: 1
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
 
@@ -36,12 +36,63 @@ jobs:
       - name: Typecheck, test and build bundle
         run: npm run check
 
-      # electron-builder uploads to a draft release for the pushed tag.
-      # macOS builds are unsigned (no certs configured); electron-builder
-      # applies the ad-hoc signature required on Apple Silicon.
-      - name: Package and upload to draft release
-        run: npx electron-builder --publish always
+      - name: Package app and generate updater files
+        shell: bash
+        run: npx electron-builder --publish never "-c.nsis.artifactName=$NSIS_ARTIFACT_NAME"
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Explicitly disable code signing on macOS runners
+          NSIS_ARTIFACT_NAME: 'USPV-Setup-${version}.${ext}'
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.os }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest*.yml
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: assets
+
+      - name: Upload both platforms to one draft and verify the assets
+        working-directory: assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          windows="USPV-Setup-$version.exe"
+          dmg="USPV-$version-universal.dmg"
+          zip="USPV-$version-universal-mac.zip"
+          files=("$windows" "$dmg" "$zip" "$windows.blockmap" "$dmg.blockmap" "$zip.blockmap" latest.yml latest-mac.yml)
+          for file in "${files[@]}"; do
+            [[ -s "$file" ]] || { echo "Missing or empty: $file" >&2; exit 1; }
+          done
+
+          # Fail closed on API errors, duplicate drafts or an already published tag.
+          drafts=$(gh api --paginate "repos/$GH_REPO/releases" | jq -sc --arg tag "$TAG" '[.[][] | select(.tag_name == $tag) | .draft]')
+          case "$drafts" in
+            '[]') gh release create "$TAG" --verify-tag --draft --title "$version" --notes "" "${files[@]}" ;;
+            '[true]') gh release upload "$TAG" --clobber "${files[@]}" ;;
+            *) echo "Expected at most one draft release for $TAG" >&2; exit 1 ;;
+          esac
+
+          gh release view "$TAG" --json assets --jq '.assets[] | [.name, .digest] | @tsv' > "$RUNNER_TEMP/release-assets"
+          sha256sum "${files[@]}" | awk '{print $2 "\tsha256:" $1}' | sort > "$RUNNER_TEMP/expected-assets"
+          sort "$RUNNER_TEMP/release-assets" | diff -u "$RUNNER_TEMP/expected-assets" -
